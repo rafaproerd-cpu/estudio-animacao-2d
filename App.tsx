@@ -1127,15 +1127,22 @@ export default function App() {
         const pathExtension = uri.split("?")[0].match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase();
         let extension = dataMime ? (mimeExtension[dataMime] || "mp3") : (pathExtension || "mp3");
         if (Platform.OS === "web") {
-          const playableUri = uri.startsWith("idb-audio:") ? await getBrowserAudioObjectUrl(uri) : uri;
-          const response = await fetch(playableUri, {
-            headers: playableUri.startsWith("http") ? { Authorization: `Bearer ${renderToken}` } : undefined,
-          });
-          if (!response.ok) throw new Error(`Não foi possível preparar o áudio (${response.status}).`);
-          const blob = await response.blob();
-          const blobExtension = Object.entries(mimeTypes).find(([, mime]) => mime === blob.type)?.[0];
-          if (!dataMime && !pathExtension && blobExtension) extension = blobExtension;
-          form.append(field, blob, field + "." + extension);
+          const isStoredAudio = uri.startsWith("idb-audio:");
+          const playableUri = isStoredAudio ? await getBrowserAudioObjectUrl(uri) : uri;
+          try {
+            const response = await fetch(playableUri, {
+              headers: playableUri.startsWith("http") ? { Authorization: `Bearer ${renderToken}` } : undefined,
+            });
+            if (!response.ok) throw new Error(`Não foi possível preparar o áudio (${response.status}).`);
+            const blob = await response.blob();
+            const blobExtension = Object.entries(mimeTypes).find(([, mime]) => mime === blob.type)?.[0];
+            if (!dataMime && !pathExtension && blobExtension) extension = blobExtension;
+            form.append(field, blob, field + "." + extension);
+          } finally {
+            // URLs temporárias criadas a partir do IndexedDB só são necessárias
+            // durante a leitura do Blob para o envio multipart.
+            if (isStoredAudio && playableUri.startsWith("blob:")) URL.revokeObjectURL(playableUri);
+          }
           return;
         }
         form.append(field, { uri, name: field + "." + extension, type: mimeTypes[extension] || "application/octet-stream" } as any);
