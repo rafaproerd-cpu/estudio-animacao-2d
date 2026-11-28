@@ -489,21 +489,13 @@ export default function App() {
           image.src = objectUrl;
         });
         const canvas = document.createElement("canvas");
-        canvas.width = 1024;
-        canvas.height = 576;
+        // Preserve a proporção original: imagens 9:16 não podem ser recortadas
+        // para 16:9, pois isso remove partes da cena e dos personagens.
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("O navegador não conseguiu preparar a imagem.");
-        // Preencher o quadro 16:9 sem deformar o personagem ou o cenário.
-        const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-        const sourceWidth = canvas.width / scale;
-        const sourceHeight = canvas.height / scale;
-        const sourceX = (image.naturalWidth - sourceWidth) / 2;
-        const sourceY = (image.naturalHeight - sourceHeight) / 2;
-        context.drawImage(
-          image,
-          sourceX, sourceY, sourceWidth, sourceHeight,
-          0, 0, canvas.width, canvas.height
-        );
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL("image/jpeg", 0.82);
       } finally {
         URL.revokeObjectURL(objectUrl);
