@@ -8,6 +8,7 @@ import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import * as DocumentPicker from "expo-document-picker";
+import { getBrowserAudioObjectUrl, storeBrowserAudio } from "./src/storage/browserAudioStore";
 import * as SecureStore from "expo-secure-store";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { createStoryPlan, type Genre, type StoryPlan } from "./src/engine/storyEngine";
@@ -224,14 +225,7 @@ async function downloadGeneratedAudio(audioUrl: string, token: string, destinati
     const response = await fetch(audioUrl, { headers: { Authorization: "Bearer " + token } });
     if (!response.ok) throw new Error("O servidor não entregou o áudio (HTTP " + response.status + ").");
     const blob = await response.blob();
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("O navegador não conseguiu salvar o áudio recebido."));
-      reader.onload = () => typeof reader.result === "string"
-        ? resolve(reader.result)
-        : reject(new Error("Formato de áudio recebido inválido."));
-      reader.readAsDataURL(blob);
-    });
+    return await storeBrowserAudio(blob);
   }
   const directory = (FileSystem.documentDirectory || "") + "project-audio/";
   const info = await FileSystem.getInfoAsync(directory);
@@ -276,10 +270,35 @@ function SceneVideoPlayer({ uri }: { uri: string }) {
 }
 
 function NarrationAudioPlayer({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri, instance => {
+  const [resolvedUri, setResolvedUri] = useState(uri);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    setResolvedUri(uri);
+    setLoadError("");
+    if (uri.startsWith("idb-audio:")) {
+      getBrowserAudioObjectUrl(uri).then(value => {
+        if (!active) {
+          if (value.startsWith("blob:")) URL.revokeObjectURL(value);
+          return;
+        }
+        objectUrl = value;
+        setResolvedUri(value);
+      }).catch(error => {
+        if (active) setLoadError(error instanceof Error ? error.message : "Não foi possível abrir o áudio.");
+      });
+    }
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [uri]);
+  const player = useVideoPlayer(resolvedUri, instance => {
     // A narração toca uma vez e para; os controles nativos permitem reproduzir novamente.
     instance.loop = false;
   });
+  if (loadError) return <Text style={styles.note}>{loadError}</Text>;
   return <VideoView player={player} style={{ width: "100%", height: 64, backgroundColor: "#171722", borderRadius: 10 }} nativeControls contentFit="contain" />;
 }
 
@@ -849,18 +868,7 @@ export default function App() {
           if (!response.ok) throw new Error("Não foi possível ler o áudio selecionado.");
           return response.blob();
         });
-        const maxBrowserAudioBytes = 1024 * 1024;
-        if (selectedFile.size > maxBrowserAudioBytes) {
-          throw new Error("No navegador, cada áudio precisa ter até 1 MB para caber no armazenamento do projeto. Reduza o tamanho do arquivo e tente novamente.");
-        }
-        permanentUri = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => typeof reader.result === "string"
-            ? resolve(reader.result)
-            : reject(new Error("Não foi possível preparar o áudio para o navegador."));
-          reader.onerror = () => reject(new Error("Falha ao ler o arquivo de áudio."));
-          reader.readAsDataURL(selectedFile);
-        });
+        permanentUri = await storeBrowserAudio(selectedFile);
       } else {
         const audioDirectory = (FileSystem.documentDirectory || "") + "project-audio/";
         const directoryInfo = await FileSystem.getInfoAsync(audioDirectory);
@@ -1119,8 +1127,9 @@ export default function App() {
         const pathExtension = uri.split("?")[0].match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase();
         let extension = dataMime ? (mimeExtension[dataMime] || "mp3") : (pathExtension || "mp3");
         if (Platform.OS === "web") {
-          const response = await fetch(uri, {
-            headers: uri.startsWith("http") ? { Authorization: `Bearer ${renderToken}` } : undefined,
+          const playableUri = uri.startsWith("idb-audio:") ? await getBrowserAudioObjectUrl(uri) : uri;
+          const response = await fetch(playableUri, {
+            headers: playableUri.startsWith("http") ? { Authorization: `Bearer ${renderToken}` } : undefined,
           });
           if (!response.ok) throw new Error(`Não foi possível preparar o áudio (${response.status}).`);
           const blob = await response.blob();
