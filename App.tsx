@@ -862,8 +862,8 @@ export default function App() {
       const safeName = asset.name.replace(/[^a-zA-Z0-9._-]+/g, "-");
       let permanentUri = "";
       if (Platform.OS === "web") {
-        // Guarde o áudio como data URL: o endereço blob do seletor deixa de
-        // funcionar após recarregar a página e não pode ser usado no projeto.
+        // Guarde os bytes no IndexedDB: URLs temporárias do seletor deixam de
+        // funcionar após recarregar a página e não devem ficar no projeto.
         const selectedFile: Blob = asset.file ?? await fetch(asset.uri).then(response => {
           if (!response.ok) throw new Error("Não foi possível ler o áudio selecionado.");
           return response.blob();
