@@ -59,3 +59,19 @@ export async function getBrowserAudioObjectUrl(uri: string): Promise<string> {
     database.close();
   }
 }
+
+export async function deleteBrowserAudio(uri: string): Promise<void> {
+  if (!isBrowserAudioReference(uri)) return;
+  const database = await openAudioDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE_NAME, "readwrite");
+      transaction.objectStore(STORE_NAME).delete(uri.slice(AUDIO_PREFIX.length));
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error || new Error("Não foi possível liberar o áudio salvo."));
+      transaction.onabort = () => reject(transaction.error || new Error("O navegador cancelou a remoção do áudio."));
+    });
+  } finally {
+    database.close();
+  }
+}
