@@ -876,7 +876,9 @@ export default function App() {
         permanentUri = audioDirectory + selected.id + "-" + kind + "-" + Date.now() + "-" + safeName;
         await FileSystem.copyAsync({ from: asset.uri, to: permanentUri });
       }
-      saveUpdatedProject({ ...selected, [kind]: permanentUri, finalVideoUri: undefined, finalVideoRemoteUri: undefined });
+      const updated = { ...selected, [kind]: permanentUri, finalVideoUri: undefined, finalVideoRemoteUri: undefined };
+      saveUpdatedProject(updated);
+      cleanupUnusedBrowserAudio([selected[kind]], projects.map(item => item.id === selected.id ? updated : item));
     } catch (error) {
       Alert.alert("Não foi possível selecionar o áudio", error instanceof Error ? error.message : "Tente novamente.");
     }
@@ -997,8 +999,10 @@ export default function App() {
       const destination = (FileSystem.documentDirectory || "") + "project-audio/" + selected.id + "-" + safeTitle + "-" + Date.now() + ".wav";
       const audioUrl = baseUrl + (payload.download_url.startsWith("/") ? payload.download_url : "/" + payload.download_url);
       const audioUri = await downloadGeneratedAudio(audioUrl, token, destination);
+      const previousAudioUri = selected.scenes.find(item => item.title === scene.title)?.audioUri;
       const updated = { ...selected, finalVideoUri: undefined, finalVideoRemoteUri: undefined, scenes: selected.scenes.map(item => item.title === scene.title ? { ...item, audioUri } : item) };
       saveUpdatedProject(updated);
+      cleanupUnusedBrowserAudio([previousAudioUri], projects.map(item => item.id === selected.id ? updated : item));
       setTtsFeedback("Áudio da " + scene.title + " gerado e salvo.");
       Alert.alert("Áudio gerado", "O áudio desta cena está salvo. Você pode ouvi-lo no próprio cartão da cena.");
     } catch (error) {
@@ -1032,7 +1036,9 @@ export default function App() {
       const destination = (FileSystem.documentDirectory || "") + "project-audio/" + selected.id + "-ai-narration-" + Date.now() + ".wav";
       const audioUrl = baseUrl + (payload.download_url.startsWith("/") ? payload.download_url : "/" + payload.download_url);
       const audioUri = await downloadGeneratedAudio(audioUrl, token, destination);
-      saveUpdatedProject({ ...selected, narrationUri: audioUri, finalVideoUri: undefined, finalVideoRemoteUri: undefined });
+      const updated = { ...selected, narrationUri: audioUri, finalVideoUri: undefined, finalVideoRemoteUri: undefined };
+      saveUpdatedProject(updated);
+      cleanupUnusedBrowserAudio([selected.narrationUri], projects.map(item => item.id === selected.id ? updated : item));
       setTtsFeedback("Narração gerada e salva! Use o player abaixo para ouvir.");
       Alert.alert("Narração gerada", "A voz foi criada e adicionada ao projeto. O player está na seção Áudio do projeto.");
     } catch (error) {
@@ -1331,8 +1337,11 @@ export default function App() {
   };
 
   const removeProject = (id: string) => {
-    setProjects(previous => previous.filter(item => item.id !== id));
+    const removed = projects.find(item => item.id === id);
+    const remaining = projects.filter(item => item.id !== id);
+    setProjects(remaining);
     if (selected?.id === id) setSelected(null);
+    if (removed) cleanupUnusedBrowserAudio(collectProjectAudioUris(removed), remaining);
   };
 
   const deleteProject = (id: string) => {
@@ -1350,8 +1359,10 @@ export default function App() {
   const deleteAllProjects = () => {
     if (!projects.length) return;
     const removeAll = () => {
+      const audioUris = projects.flatMap(collectProjectAudioUris);
       setProjects([]);
       setSelected(null);
+      cleanupUnusedBrowserAudio(audioUris, []);
     };
     if (Platform.OS === "web" && typeof window !== "undefined") {
       if (window.confirm("Apagar todos os projetos salvos neste aparelho? Esta ação não pode ser desfeita.")) removeAll();
@@ -1372,6 +1383,22 @@ export default function App() {
     setTtsFeedback("");
     setBatchProgress(null);
     // Não altera nem apaga engineConfig, token ou conexão salva.
+  };
+
+  const collectProjectAudioUris = (project: Project): string[] => [
+    project.narrationUri,
+    project.musicUri,
+    ...project.scenes.map(scene => scene.audioUri),
+  ].filter((uri): uri is string => typeof uri === "string" && uri.length > 0);
+
+  const cleanupUnusedBrowserAudio = (candidates: Array<string | undefined>, remainingProjects: Project[]) => {
+    const stillUsed = new Set(remainingProjects.flatMap(collectProjectAudioUris));
+    const orphaned = [...new Set(candidates.filter((uri): uri is string => !!uri && isBrowserAudioReference(uri) && !stillUsed.has(uri)))];
+    if (orphaned.length) {
+      void Promise.all(orphaned.map(uri => deleteBrowserAudio(uri))).catch(() => {
+        // A limpeza é oportunista; falhas não devem interromper o salvamento ou a exclusão do projeto.
+      });
+    }
   };
 
   const saveUpdatedProject = (updated: Project) => {
