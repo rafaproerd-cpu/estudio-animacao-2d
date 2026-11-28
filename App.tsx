@@ -8,7 +8,7 @@ import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system/legacy";
 import * as Sharing from "expo-sharing";
 import * as DocumentPicker from "expo-document-picker";
-import { getBrowserAudioObjectUrl, storeBrowserAudio } from "./src/storage/browserAudioStore";
+import { deleteBrowserAudio, getBrowserAudioObjectUrl, isBrowserAudioReference, storeBrowserAudio } from "./src/storage/browserAudioStore";
 import * as SecureStore from "expo-secure-store";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { createStoryPlan, type Genre, type StoryPlan } from "./src/engine/storyEngine";
@@ -221,7 +221,7 @@ function narrationSegmentDurationSeconds(project: Project): number {
 async function downloadGeneratedAudio(audioUrl: string, token: string, destination: string): Promise<string> {
   if (Platform.OS === "web") {
     // No navegador, Expo FileSystem.downloadAsync não é confiável. Baixa com fetch
-    // autenticado e grava como data URL para continuar disponível no projeto salvo.
+    // autenticado e grava no IndexedDB para continuar disponível no projeto salvo.
     const response = await fetch(audioUrl, { headers: { Authorization: "Bearer " + token } });
     if (!response.ok) throw new Error("O servidor não entregou o áudio (HTTP " + response.status + ").");
     const blob = await response.blob();
@@ -956,8 +956,14 @@ export default function App() {
       const audioUrl = baseUrl + (payload.download_url.startsWith("/") ? payload.download_url : "/" + payload.download_url);
       const destination = (FileSystem.documentDirectory || "") + "project-audio/voice-preview-" + voice.replace(/[^a-zA-Z0-9_-]/g, "-") + "-" + Date.now() + ".wav";
       const audioUri = await downloadGeneratedAudio(audioUrl, token, destination);
+      const previousPreviewUri = voicePreviewUri;
       setVoicePreviewUri(audioUri);
       setVoicePreviewId(voice);
+      if (previousPreviewUri && isBrowserAudioReference(previousPreviewUri)) {
+        void deleteBrowserAudio(previousPreviewUri).catch(() => {
+          // A limpeza é oportunista; não deve impedir a reprodução da nova amostra.
+        });
+      }
       setTtsFeedback("Amostra pronta! Toque no player para ouvir " + ttsVoiceLabel(voice) + ".");
     } catch (error) {
       const message = error instanceof Error ? error.message : "Falha ao gerar amostra.";
