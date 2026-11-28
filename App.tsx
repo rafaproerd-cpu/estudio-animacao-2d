@@ -845,7 +845,7 @@ export default function App() {
       if (Platform.OS === "web") {
         // Guarde o áudio como data URL: o endereço blob do seletor deixa de
         // funcionar após recarregar a página e não pode ser usado no projeto.
-        const selectedFile = asset.file || await fetch(asset.uri).then(response => {
+        const selectedFile: Blob = asset.file ?? await fetch(asset.uri).then(response => {
           if (!response.ok) throw new Error("Não foi possível ler o áudio selecionado.");
           return response.blob();
         });
