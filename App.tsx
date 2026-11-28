@@ -849,6 +849,10 @@ export default function App() {
           if (!response.ok) throw new Error("Não foi possível ler o áudio selecionado.");
           return response.blob();
         });
+        const maxBrowserAudioBytes = 1024 * 1024;
+        if (selectedFile.size > maxBrowserAudioBytes) {
+          throw new Error("No navegador, cada áudio precisa ter até 1 MB para caber no armazenamento do projeto. Reduza o tamanho do arquivo e tente novamente.");
+        }
         permanentUri = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => typeof reader.result === "string"
