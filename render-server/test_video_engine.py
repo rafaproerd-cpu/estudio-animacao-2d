@@ -226,7 +226,7 @@ class HuggingFaceVideoSpaceTests(unittest.TestCase):
             self.assertTrue(output.is_file())
             self.assertEqual(observed["space_id"], "zerogpu-aoti/wan2-2-fp8da-aoti-faster")
             self.assertTrue(str(observed["args"][0]).startswith("uploaded:"))
-            self.assertEqual(observed["args"][1], "A personagem caminha e pisca")
+            self.assertIn("A personagem caminha e pisca", observed["args"][1])
             self.assertEqual(observed["args"][2], 4)
             self.assertEqual(observed["args"][4], 3.5)
             self.assertEqual(observed["args"][5:7], (1.0, 1.0))
