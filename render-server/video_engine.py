@@ -280,10 +280,15 @@ def generate_wan_video(prompt: str, image_bytes: bytes, duration_seconds: float,
             return _generate_huggingface_video(prompt, image_bytes, duration_seconds, seed)
         except RuntimeError as error:
             detail = str(error).lower()
-            # ZeroGPU free quota can be exhausted. Keep the editor usable with
-            # a local FFmpeg camera-motion MP4 instead of failing the whole job.
-            if "exceeded your zerogpu runs limit" in detail and shutil.which(FFMPEG):
-                return _generate_camera_motion_video(image_bytes, duration_seconds)
+            # Do not disguise a quota failure as character animation. The caller
+            # should report the exhausted remote quota instead of returning a
+            # camera-only FFmpeg clip.
+            if "exceeded your zerogpu runs limit" in detail:
+                raise RuntimeError(
+                    "A cota gratuita do Wan 2.2 no Hugging Face foi atingida. "
+                    "Nenhum vídeo de movimento de câmera foi criado como substituto; "
+                    "tente novamente quando a cota renovar."
+                ) from error
             raise
 
     from PIL import Image
