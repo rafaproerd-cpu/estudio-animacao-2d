@@ -258,6 +258,23 @@ class VideoEngineDispatchTests(unittest.TestCase):
         fallback.assert_called_once_with(b"image-bytes", 3.0)
         wan_process.assert_not_called()
 
+    def test_quota_exhaustion_does_not_return_a_camera_only_clip(self):
+        with patch.object(video_engine, "video_engine_status", return_value={
+            "available": True,
+            "status": "remote_space_ready",
+        }), patch.object(
+            video_engine, "_generate_huggingface_video",
+            side_effect=RuntimeError("Exceeded your ZeroGPU runs limit"),
+        ), patch.object(video_engine, "_generate_camera_motion_video") as fallback:
+            with self.assertRaisesRegex(RuntimeError, "Nenhum vídeo de movimento de câmera"):
+                video_engine.generate_wan_video(
+                    prompt="A personagem corre até a porta",
+                    image_bytes=b"image-bytes",
+                    duration_seconds=4.0,
+                    seed=123,
+                )
+        fallback.assert_not_called()
+
     def test_generate_video_rejects_when_no_engine_is_available(self):
         with patch.object(video_engine, "video_engine_status", return_value={
             "available": False,
