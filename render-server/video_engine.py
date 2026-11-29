@@ -207,6 +207,22 @@ def wan_frame_count(duration_seconds: float) -> int:
     return max(5, min(121, round((frame_target - 1) / 4) * 4 + 1))
 
 
+def _build_wan_animation_prompt(prompt: str) -> str:
+    scene_action = prompt.strip() or "The character performs the action naturally, with expressive body language."
+    return (
+        "Create a short, fully animated image-to-video story scene from the supplied reference image. "
+        "Show clear, continuous character movement that visibly advances the described action: "
+        "natural body motion, purposeful gestures, facial expressions, blinking, and interaction with "
+        "objects or the environment when the scene calls for it. Keep the character as the main focus; "
+        "camera movement must remain subtle and must never replace character animation. "
+        "Preserve the character's recognizable identity, face, hairstyle, clothing, proportions, colors, "
+        "and the original 2D illustration style. Keep anatomy and motion coherent from beginning to end. "
+        "Do not invent extra characters or objects. Voiceover-only storytelling: no spoken dialogue, "
+        "no lip-sync, no speech bubbles, no subtitles, no on-screen text, no logos, and no soundtrack. "
+        "Scene action and setting: " + scene_action
+    )
+
+
 def _generate_huggingface_video(prompt: str, image_bytes: bytes, duration_seconds: float, seed: int | None) -> Path:
     from gradio_client import Client, handle_file
 
@@ -228,7 +244,7 @@ def _generate_huggingface_video(prompt: str, image_bytes: bytes, duration_second
             # Argumentos e endpoint confirmados pela definição pública do Space.
             result = client.predict(
                 handle_file(str(image_path)),
-                prompt or "Cinematic 2D anime animation. The characters move naturally: visible body movement, expressive facial motion, blinking, gestures and environmental motion. Preserve character identity, clothing, composition and art style. The camera remains mostly steady.",
+                _build_wan_animation_prompt(prompt),
                 4,  # Preset rápido do Space: reduz o tempo de GPU por cena.
                 "static image, frozen character, deformed body, extra limbs, extra fingers, blurry face, text, watermark",
                 max(0.5, min(5.0, float(duration_seconds))),
