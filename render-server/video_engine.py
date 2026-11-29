@@ -229,7 +229,7 @@ def _generate_huggingface_video(prompt: str, image_bytes: bytes, duration_second
             result = client.predict(
                 handle_file(str(image_path)),
                 prompt or "Cinematic 2D anime animation. The characters move naturally: visible body movement, expressive facial motion, blinking, gestures and environmental motion. Preserve character identity, clothing, composition and art style. The camera remains mostly steady.",
-                6,
+                4,  # Preset rápido do Space: reduz o tempo de GPU por cena.
                 "static image, frozen character, deformed body, extra limbs, extra fingers, blurry face, text, watermark",
                 max(0.5, min(5.0, float(duration_seconds))),
                 1.0,
