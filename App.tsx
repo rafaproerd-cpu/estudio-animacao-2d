@@ -450,7 +450,9 @@ export default function App() {
         : video?.status === "agnes_configured_unverified"
           ? "Agnes Flash configurada; geração depende de fila e cota"
           : video?.status === "remote_space_ready"
-            ? "Hugging Face remoto; sujeito à cota disponível"
+            ? (video?.authentication === "anonymous_quota"
+              ? "Wan 2.2 remoto sem token; cota anônima pequena e sujeita à fila"
+              : "Wan 2.2 remoto autenticado; sujeito à cota e à fila")
             : video?.message || video?.status || "não informado";
       const status = `Conectado · roteiro: ${storyStatusLabel} · imagem: ${image?.status || "desconhecido"} (${imageAuthentication}) · ${imageDiagnostic} · Agnes: ${agnesDiagnostic} · vídeo: ${video?.status || "desconhecido"} (${videoMode}) · áudio: ${audio?.status || "desconhecido"}`;
       setConnectionStatus(status);
