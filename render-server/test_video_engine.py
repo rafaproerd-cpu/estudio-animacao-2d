@@ -179,6 +179,14 @@ class WanOutputValidationTests(unittest.TestCase):
 
 
 class HuggingFaceVideoSpaceTests(unittest.TestCase):
+    def test_wan_prompt_requires_real_character_motion_and_preserves_identity(self):
+        prompt = video_engine._build_wan_animation_prompt("A menina corre até a porta e a abre.")
+        self.assertIn("continuous character movement", prompt)
+        self.assertIn("camera movement must remain subtle", prompt)
+        self.assertIn("Preserve the character's recognizable identity", prompt)
+        self.assertIn("no lip-sync", prompt)
+        self.assertTrue(prompt.endswith("A menina corre até a porta e a abre."))
+
     def test_calls_the_actual_wan_22_video_endpoint_with_schema_order(self):
         import io
         import sys
