@@ -35,6 +35,7 @@ export type HttpGenerationProviderOptions = {
   timeoutMs?: number;
   pollIntervalMs?: number;
   fetcher?: typeof fetch;
+  onProgress?: (progress: GenerationProgress) => void;
 };
 
 function normalizeUrl(value: string): string {
@@ -66,12 +67,14 @@ abstract class HttpGenerationProviderBase {
   protected readonly timeoutMs: number;
   protected readonly pollIntervalMs: number;
   protected readonly fetcher: typeof fetch;
+  protected readonly onProgress?: (progress: GenerationProgress) => void;
 
   constructor(options: HttpGenerationProviderOptions) {
     this.baseUrl = normalizeUrl(options.baseUrl);
     this.token = options.token?.trim() ?? "";
     this.timeoutMs = options.timeoutMs ?? 30 * 60 * 1000;
     this.pollIntervalMs = options.pollIntervalMs ?? 2000;
+    this.onProgress = options.onProgress;
     // Keep the browser receiver bound: calling a detached Window.fetch throws on iOS Safari.
     this.fetcher = options.fetcher ?? (typeof window !== "undefined" ? window.fetch.bind(window) : fetch);
   }
@@ -109,20 +112,21 @@ abstract class HttpGenerationProviderBase {
       });
       if (!queued.job_id) throw new Error("O serviço não retornou o identificador da tarefa.");
 
+      this.onProgress?.({ status: queued.status || "queued", progress: queued.progress ?? 0, message: queued.message || "Tarefa recebida pelo servidor." });
       const startedAt = Date.now();
       while (Date.now() - startedAt < this.timeoutMs) {
         const job = await this.pollJob(queued.job_id);
+        if (job.status !== "completed" && job.status !== "failed" && job.status !== "cancelled") this.onProgress?.({ status: job.status || "running", progress: job.progress ?? 0, message: job.message || "Geração em andamento." });
         if (job.status === "completed") {
           if (!job.output_url) throw new Error("A tarefa terminou sem informar o arquivo gerado.");
-          return {
-            status: "completed",
-            progress: 1,
-            message: job.message ?? "Geração concluída.",
-            outputUri: new URL(job.output_url, this.baseUrl).toString(),
-          };
+          const completed: GenerationProgress = { status: "completed", progress: 1, message: job.message ?? "Geração concluída.", outputUri: new URL(job.output_url, this.baseUrl).toString() };
+          this.onProgress?.(completed);
+          return completed;
         }
         if (job.status === "failed" || job.status === "cancelled") {
-          throw new Error(job.error || job.message || "A geração não foi concluída.");
+          const failure = job.error || job.message || "A geração não foi concluída.";
+          this.onProgress?.({ status: job.status, progress: job.progress ?? 0, error: failure, message: failure });
+          throw new Error(failure);
         }
         await wait(this.pollIntervalMs);
       }
