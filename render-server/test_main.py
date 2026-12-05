@@ -80,6 +80,14 @@ class RenderServerTests(unittest.TestCase):
         })
         self.assertIn("Wan2.2", message)
         self.assertIn("movimento gerado por IA", message)
+
+    def test_video_completion_message_identifies_remote_wan_animation(self):
+        message = main.video_generation_completion_message({
+            "status": "remote_space_ready",
+            "model": "Wan 2.2 I2V 14B (Hugging Face ZeroGPU)",
+        })
+        self.assertIn("Wan 2.2 remoto", message)
+        self.assertIn("cota gratuita", message)
     def test_public_healthz_does_not_expose_or_require_render_token(self):
         original = main.API_TOKEN
         try:
