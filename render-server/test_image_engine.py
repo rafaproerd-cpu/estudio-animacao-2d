@@ -14,6 +14,18 @@ import image_engine
 
 
 class HuggingFaceImageEngineTests(unittest.TestCase):
+    def test_huggingface_quota_error_detector(self):
+        for message in (
+            "Exceeded your ZeroGPU runs limit",
+            "ZeroGPU quota exceeded",
+            "GPU quota exceeded",
+            "Daily GPU quota has been reached",
+        ):
+            with self.subTest(message=message):
+                self.assertTrue(image_engine._is_huggingface_quota_error(RuntimeError(message)))
+        self.assertFalse(image_engine._is_huggingface_quota_error(RuntimeError("Space queue is full")))
+
+
     def setUp(self):
         self._original_mode = image_engine.HF_SPACE_MODE
         image_engine.HF_SPACE_MODE = "legacy"
