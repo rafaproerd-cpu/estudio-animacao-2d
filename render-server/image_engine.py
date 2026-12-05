@@ -136,6 +136,21 @@ CLOUDFLARE_API_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
 CLOUDFLARE_IMAGE_MODEL = os.getenv("CLOUDFLARE_IMAGE_MODEL", "@cf/black-forest-labs/flux-1-schnell").strip()
 
 
+def _is_huggingface_quota_error(error: BaseException) -> bool:
+    detail = str(error).lower().replace("_", " ").replace("-", " ")
+    markers = (
+        "exceeded your zerogpu runs limit",
+        "zerogpu quota exceeded",
+        "zerogpu quota",
+        "gpu quota exceeded",
+        "daily gpu quota",
+        "daily quota exceeded",
+        "you have exceeded your gpu",
+        "quota for this space has been exceeded",
+    )
+    return any(marker in detail for marker in markers)
+
+
 def huggingface_image_engine_status() -> dict[str, object]:
     if not HF_SPACE_ID:
         return {
@@ -268,7 +283,7 @@ def generate_huggingface_image(
             )
         except Exception as exc:
             error_text = str(exc).lower()
-            if "zerogpu quota exceeded" in error_text or "exceeded your zerogpu" in error_text:
+            if _is_huggingface_quota_error(exc):
                 raise RuntimeError(
                     "O limite gratuito de geração do Hugging Face foi atingido. "
                     "Aguarde a renovação da cota ou escolha outro provedor gratuito; "
