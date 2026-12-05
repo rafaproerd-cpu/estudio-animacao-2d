@@ -553,7 +553,7 @@ export default function App() {
     if (!connection) return;
     setBusyScene(scene.title);
     try {
-      const provider = new HttpImageGenerationProvider({ baseUrl: connection.baseUrl, token: connection.token, onProgress: progress => setImageFeedback(`${progress.message || "Geração de imagem em andamento."} ${Math.round(progress.progress * 100)}%`) });
+      const provider = new HttpImageGenerationProvider({ baseUrl: connection.baseUrl, token: connection.token, onProgress: progress => setImageFeedback(`${progress.message || "Geração de imagem em andamento."}${progress.progress > 0 ? ` ${Math.round(progress.progress * 100)}%` : ""}`) });
       const referenceScene = findCharacterReference(selected.scenes, scene.title);
       const referenceImageBase64 = referenceScene?.imageUri ? await imageUriToBase64(referenceScene.imageUri) : undefined;
       const sceneSeed = stableProjectSeed(`${selected.id}:${scene.title}`);
@@ -629,7 +629,7 @@ export default function App() {
     setBusyScene("video:" + scene.title);
     try {
       const imageBase64 = await imageUriToBase64(scene.imageUri);
-      const provider = new HttpVideoGenerationProvider({ baseUrl: connection.baseUrl, token: connection.token, onProgress: progress => setVideoFeedback(`${progress.message || "Animação em andamento."} ${Math.round(progress.progress * 100)}%`) });
+      const provider = new HttpVideoGenerationProvider({ baseUrl: connection.baseUrl, token: connection.token, onProgress: progress => setVideoFeedback(`${progress.message || "Animação em andamento."}${progress.progress > 0 ? ` ${Math.round(progress.progress * 100)}%` : ""}`) });
       const result = await provider.generate({ prompt: scene.videoPrompt || scene.description, imageBase64, durationSeconds: sceneClipDurationSeconds(selected), width: 576, height: 1024, fps: 24 });
       if (result.status !== "completed" || !result.outputUri) throw new Error(result.error || "O motor não retornou um clipe.");
       const localVideoUri = await persistGeneratedVideo(result.outputUri, selected.id, scene.title);
