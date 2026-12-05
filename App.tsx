@@ -630,7 +630,7 @@ export default function App() {
     try {
       const imageBase64 = await imageUriToBase64(scene.imageUri);
       const provider = new HttpVideoGenerationProvider({ baseUrl: connection.baseUrl, token: connection.token });
-      const result = await provider.generate({ prompt: scene.videoPrompt || scene.description, imageBase64, durationSeconds: sceneClipDurationSeconds(selected), width: 1280, height: 704, fps: 24 });
+      const result = await provider.generate({ prompt: scene.videoPrompt || scene.description, imageBase64, durationSeconds: sceneClipDurationSeconds(selected), width: 576, height: 1024, fps: 24 });
       if (result.status !== "completed" || !result.outputUri) throw new Error(result.error || "O motor não retornou um clipe.");
       const localVideoUri = await persistGeneratedVideo(result.outputUri, selected.id, scene.title);
       const updated = { ...selected, finalVideoUri: undefined, finalVideoRemoteUri: undefined, scenes: selected.scenes.map(item => item.title === scene.title ? { ...item, videoUri: localVideoUri, videoRemoteUri: result.outputUri } : item) };
@@ -730,7 +730,7 @@ export default function App() {
       for (const scene of pendingScenes) {
         setBusyScene("video:" + scene.title);
         const imageBase64 = await imageUriToBase64(scene.imageUri!);
-        const result = await provider.generate({ prompt: scene.videoPrompt || scene.description, imageBase64, durationSeconds: sceneClipDurationSeconds(workingProject), width: 1280, height: 704, fps: 24 });
+        const result = await provider.generate({ prompt: scene.videoPrompt || scene.description, imageBase64, durationSeconds: sceneClipDurationSeconds(workingProject), width: 576, height: 1024, fps: 24 });
         if (result.status !== "completed" || !result.outputUri) throw new Error(`${scene.title}: ${result.error || "o motor não retornou um clipe"}`);
         lastEngineMessage = result.message || "";
         const localVideoUri = await persistGeneratedVideo(result.outputUri, workingProject.id, scene.title);
