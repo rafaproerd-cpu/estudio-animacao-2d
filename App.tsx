@@ -1073,8 +1073,23 @@ export default function App() {
       let workingProject = selected;
       let narrationUri = selected.narrationUri;
 
-      // Se o usuário ainda não escolheu uma narração, gere automaticamente
-      // uma fala por cena com o Piper instalado no servidor.
+      // Não exporte silenciosamente cenas sem voz: a história é sempre contada
+      // por um narrador externo, nunca por falas dos personagens.
+      if (!narrationUri) {
+        const missingNarration = selected.scenes
+          .filter(scene => !(scene.dialogue || "").trim())
+          .map(scene => scene.title);
+        if (missingNarration.length) {
+          throw new Error(
+            "Falta o texto do narrador em " + missingNarration.length +
+            " cena(s): " + missingNarration.join(", ") +
+            ". Complete a narração de todas as cenas ou escolha um áudio completo antes de montar o vídeo."
+          );
+        }
+      }
+
+      // Se o usuário ainda não escolheu um áudio completo, gere a narração
+      // externa de todas as cenas com o Piper instalado no servidor.
       const hasDialogue = selected.scenes.some(scene => (scene.dialogue || "").trim().length > 0);
       if (!narrationUri && hasDialogue) {
         setBusyScene("tts:project");
