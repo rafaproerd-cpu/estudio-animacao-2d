@@ -275,6 +275,22 @@ class VideoEngineDispatchTests(unittest.TestCase):
                 )
         fallback.assert_not_called()
 
+    def test_quota_detector_handles_common_hugging_face_quota_messages(self):
+        messages = (
+            "Exceeded your ZeroGPU runs limit",
+            "ZeroGPU quota exceeded for today",
+            "GPU quota exceeded",
+            "Daily GPU quota has been reached",
+            "You have exceeded your GPU allowance",
+        )
+        for message in messages:
+            with self.subTest(message=message):
+                self.assertTrue(video_engine._is_zerogpu_quota_error(RuntimeError(message)))
+
+    def test_quota_detector_does_not_misclassify_queue_errors(self):
+        self.assertFalse(video_engine._is_zerogpu_quota_error(RuntimeError("Space queue is full")))
+        self.assertFalse(video_engine._is_zerogpu_quota_error(RuntimeError("Connection timed out")))
+
     def test_generate_video_rejects_when_no_engine_is_available(self):
         with patch.object(video_engine, "video_engine_status", return_value={
             "available": False,
