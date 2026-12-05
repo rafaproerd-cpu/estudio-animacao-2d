@@ -269,6 +269,20 @@ def _generate_huggingface_video(prompt: str, image_bytes: bytes, duration_second
     return output
 
 
+def _is_zerogpu_quota_error(error: BaseException) -> bool:
+    detail = str(error).lower().replace("_", " ").replace("-", " ")
+    quota_markers = (
+        "exceeded your zerogpu runs limit",
+        "zerogpu quota",
+        "gpu quota exceeded",
+        "daily gpu quota",
+        "daily quota exceeded",
+        "you have exceeded your gpu",
+        "quota for this space has been exceeded",
+    )
+    return any(marker in detail for marker in quota_markers)
+
+
 def generate_wan_video(prompt: str, image_bytes: bytes, duration_seconds: float, seed: int | None) -> Path:
     status = video_engine_status()
     if not status["available"]:
@@ -279,11 +293,10 @@ def generate_wan_video(prompt: str, image_bytes: bytes, duration_seconds: float,
         try:
             return _generate_huggingface_video(prompt, image_bytes, duration_seconds, seed)
         except RuntimeError as error:
-            detail = str(error).lower()
             # Do not disguise a quota failure as character animation. The caller
             # should report the exhausted remote quota instead of returning a
             # camera-only FFmpeg clip.
-            if "exceeded your zerogpu runs limit" in detail:
+            if _is_zerogpu_quota_error(error):
                 raise RuntimeError(
                     "A cota gratuita do Wan 2.2 no Hugging Face foi atingida. "
                     "Nenhum vídeo de movimento de câmera foi criado como substituto; "
