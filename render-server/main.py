@@ -264,6 +264,8 @@ def video_generation_completion_message(engine_status: dict[str, object]) -> str
         return "Clipe animado com Wan2.2: movimento gerado por IA."
     if engine_status.get("model") == "agnes-video-2.5-flash":
         return "Clipe gerado por IA usando Agnes Video 2.5 Flash. Se a fila estiver cheia, a geração informa a falha sem acionar outro provedor automaticamente."
+    if engine_status.get("status") == "remote_space_ready" and "Wan 2.2" in str(engine_status.get("model", "")):
+        return "Clipe animado por IA com Wan 2.2 remoto. A disponibilidade depende da fila e da cota gratuita do Hugging Face."
     return "Clipe de vídeo concluído. Consulte as capacidades do motor para identificar o modo usado."
 
 
