@@ -1010,8 +1010,9 @@ export default function App() {
 
   const generateAiNarration = async () => {
     if (!selected) return;
-    const sceneDuration = sceneClipDurationSeconds(selected);
-    const segments = selected.scenes.map(scene => ({ text: (scene.dialogue || "").trim(), voice: scene.voiceId || selectedTtsVoice, duration_seconds: sceneDuration, length_scale: 1.18 }));
+    // Mantém a narração manual alinhada à duração final dos clipes após os crossfades.
+    const narrationDuration = narrationSegmentDurationSeconds(selected);
+    const segments = selected.scenes.map(scene => ({ text: (scene.dialogue || "").trim(), voice: scene.voiceId || selectedTtsVoice, duration_seconds: narrationDuration, length_scale: 1.18 }));
     if (!segments.some(segment => segment.text)) { Alert.alert("Roteiro sem narração", "Adicione o texto narrado às cenas antes de gerar o áudio."); return; }
     if (!selectedTtsVoice) { Alert.alert("Escolha uma voz", "Atualize a lista e selecione uma voz Piper disponível."); return; }
     let baseUrl = (engineConfig.renderBaseUrl || "").trim();
