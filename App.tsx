@@ -1078,6 +1078,16 @@ export default function App() {
       }
 
       const form = new FormData();
+      const renderServerOrigin = new URL(renderBaseUrl).origin;
+      const authHeadersFor = (uri: string) => {
+        try {
+          return new URL(uri).origin === renderServerOrigin
+            ? { Authorization: `Bearer ${renderToken}` }
+            : undefined;
+        } catch {
+          return undefined;
+        }
+      };
       form.append("project_name", selected.title);
       let workingProject = selected;
       let narrationUri = selected.narrationUri;
@@ -1162,7 +1172,7 @@ export default function App() {
           const playableUri = isStoredAudio ? await getBrowserAudioObjectUrl(uri) : uri;
           try {
             const response = await fetch(playableUri, {
-              headers: playableUri.startsWith("http") ? { Authorization: `Bearer ${renderToken}` } : undefined,
+              headers: authHeadersFor(playableUri),
             });
             if (!response.ok) throw new Error(`Não foi possível preparar o áudio (${response.status}).`);
             const blob = await response.blob();
@@ -1191,7 +1201,7 @@ export default function App() {
         const filename = `scene-${String(index + 1).padStart(2, "0")}.${extension}`;
         const mimeType = extension === "webm" ? "video/webm" : extension === "mov" ? "video/quicktime" : extension === "mkv" ? "video/x-matroska" : "video/mp4";
         if (Platform.OS === "web") {
-          const clipResponse = await fetch(sourceUri, { headers: sourceUri.startsWith("http") ? { Authorization: `Bearer ${renderToken}` } : undefined });
+          const clipResponse = await fetch(sourceUri, { headers: authHeadersFor(sourceUri) });
           if (!clipResponse.ok) throw new Error(`Não foi possível baixar o clipe ${index + 1} (HTTP ${clipResponse.status}).`);
           form.append("clips", await clipResponse.blob(), filename);
         } else {
