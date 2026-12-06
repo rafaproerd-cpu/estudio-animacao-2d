@@ -1012,8 +1012,17 @@ export default function App() {
     if (!selected) return;
     // Mantém a narração manual alinhada à duração final dos clipes após os crossfades.
     const narrationDuration = narrationSegmentDurationSeconds(selected);
-    const segments = selected.scenes.map(scene => ({ text: (scene.dialogue || "").trim(), voice: scene.voiceId || selectedTtsVoice, duration_seconds: narrationDuration, length_scale: 1.18 }));
-    if (!segments.some(segment => segment.text)) { Alert.alert("Roteiro sem narração", "Adicione o texto narrado às cenas antes de gerar o áudio."); return; }
+    const missingNarration = selected.scenes
+      .filter(scene => !(scene.dialogue || "").trim())
+      .map(scene => scene.title);
+    if (missingNarration.length) {
+      Alert.alert(
+        "Narração incompleta",
+        "Preencha o texto do narrador em todas as cenas antes de gerar o áudio. Faltam: " + missingNarration.join(", ")
+      );
+      return;
+    }
+    const segments = selected.scenes.map(scene => ({ text: scene.dialogue.trim(), voice: scene.voiceId || selectedTtsVoice, duration_seconds: narrationDuration, length_scale: 1.18 }));
     if (!selectedTtsVoice) { Alert.alert("Escolha uma voz", "Atualize a lista e selecione uma voz Piper disponível."); return; }
     let baseUrl = (engineConfig.renderBaseUrl || "").trim();
     while (baseUrl.endsWith("/")) baseUrl = baseUrl.slice(0, -1);
