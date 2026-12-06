@@ -1298,11 +1298,26 @@ export default function App() {
         throw new Error(result.detail || `Falha ao gerar história (HTTP ${response.status}).`);
       }
       const generatedPlan = result as StoryPlan;
-      if (!Array.isArray(generatedPlan.scenes) || generatedPlan.scenes.length < 4) {
-        throw new Error("A IA respondeu, mas não entregou as cenas necessárias. Tente novamente.");
+      if (!Array.isArray(generatedPlan.scenes) || generatedPlan.scenes.length < 4 || generatedPlan.scenes.length > 30) {
+        throw new Error("O roteiro da IA precisa conter de 4 a 30 cenas. A resposta recebida está incompleta ou excede o limite.");
       }
-      if (generatedPlan.scenes.some(scene => !scene.dialogue?.trim())) {
-        throw new Error("O roteiro recebido contém uma cena sem narração externa. Gere novamente para manter todas as cenas narradas.");
+      if (typeof generatedPlan.title !== "string" || !generatedPlan.title.trim()
+        || typeof generatedPlan.premise !== "string" || !generatedPlan.premise.trim()) {
+        throw new Error("O roteiro recebido não contém título ou resumo válido. Gere novamente.");
+      }
+      const requiredSceneFields: Array<keyof StoryPlan["scenes"][number]> = [
+        "title", "action", "dialogue", "shot", "camera", "lighting", "imagePrompt", "videoPrompt"
+      ];
+      const invalidSceneIndexes = generatedPlan.scenes
+        .map((scene, index) => {
+          if (!scene || requiredSceneFields.some(field => typeof scene[field] !== "string" || !scene[field].trim())) {
+            return index + 1;
+          }
+          return 0;
+        })
+        .filter(index => index > 0);
+      if (invalidSceneIndexes.length) {
+        throw new Error("A IA entregou dados incompletos nas cenas " + invalidSceneIndexes.join(", ") + ". Gere novamente para evitar imagens, animações ou narração vazias.");
       }
       const project = { ...buildProject(cleanIdea, genre, duration, generatedPlan), storyEngine: "ai-provider" as const };
       setProjects(previous => [project, ...previous]);
