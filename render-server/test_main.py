@@ -254,6 +254,24 @@ class RenderServerTests(unittest.TestCase):
             main.API_TOKEN = original_token
             main.PIPER_VOICES_DIR = original_voices
             main.OUTPUT_DIR = original_output
+    def test_tts_batch_rejects_any_scene_without_narration(self):
+        original_token = main.API_TOKEN
+        try:
+            main.API_TOKEN = "integration-test-token"
+            segments = [
+                main.TTSRequest(text="Primeira cena narrada.", voice="ptbr-tiny-f"),
+                main.TTSRequest(text="   ", voice="ptbr-tiny-f"),
+            ]
+            with self.assertRaises(HTTPException) as raised:
+                main.generate_tts_batch(
+                    main.TTSBatchRequest(segments=segments),
+                    "Bearer integration-test-token",
+                )
+            self.assertEqual(raised.exception.status_code, 400)
+            self.assertIn("cena 2 está sem narração", raised.exception.detail)
+        finally:
+            main.API_TOKEN = original_token
+
     def test_tts_batch_generates_combined_audio_with_multiple_voices(self):
         original_token = main.API_TOKEN
         original_voices = main.PIPER_VOICES_DIR
@@ -276,12 +294,11 @@ class RenderServerTests(unittest.TestCase):
                     return Result()
                 def fake_ffmpeg(arguments):
                     Path(arguments[-1]).write_bytes(b"RIFFcombined-wav")
-                segments = [main.TTSRequest(text="Olá", voice="voice-a"), main.TTSRequest(text="", voice="voice-a"), main.TTSRequest(text="Tudo bem?", voice="voice-b")]
+                segments = [main.TTSRequest(text="Olá", voice="voice-a"), main.TTSRequest(text="Tudo bem?", voice="voice-b")]
                 with patch.object(main.shutil, "which", return_value="/usr/bin/piper"), patch.object(main.subprocess, "run", side_effect=fake_piper), patch.object(main, "run_ffmpeg", side_effect=fake_ffmpeg) as ffmpeg:
                     result = main.generate_tts_batch(main.TTSBatchRequest(segments=segments), "Bearer integration-test-token")
                 self.assertEqual(result.voice, "multiple")
-                self.assertEqual(ffmpeg.call_count, 4)
-                self.assertTrue(any(any("anullsrc" in argument for argument in call.args[0]) for call in ffmpeg.call_args_list))
+                self.assertEqual(ffmpeg.call_count, 3)
                 self.assertTrue((main.OUTPUT_DIR / ("tts-" + result.id + ".wav")).is_file())
         finally:
             main.API_TOKEN = original_token
