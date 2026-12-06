@@ -75,8 +75,8 @@ def generate_story_plan(idea: str, genre: str, duration: str, character: str, ap
         )
     planned_scene_count = max(4, min(30, (requested_seconds + 4) // 5))
     seconds_per_scene = requested_seconds / planned_scene_count
-    narration_min_words = max(5, min(10, int(seconds_per_scene * 1.7)))
-    narration_word_limit = max(narration_min_words, int(seconds_per_scene * 2.2))
+    narration_min_words = max(10, min(16, int(seconds_per_scene * 2.4)))
+    narration_word_limit = max(narration_min_words + 2, min(22, int(seconds_per_scene * 3.0)))
 
     prompt = f"""
 Você é o ROTEIRISTA-CHEFE e DIRETOR CRIATIVO de um estúdio profissional de animação.
@@ -117,6 +117,9 @@ LIBERDADE CRIATIVA (MUITO IMPORTANTE)
 - Cada trecho deve ligar-se ao anterior e terminar, quando apropriado, com gancho para a próxima cena. Não use "Cena 1", "agora vemos" ou instruções técnicas na narração.
 - Os personagens se comunicam por ações, expressões e linguagem corporal; a voz que ouvimos é sempre a do narrador.
 - Cada cena precisa ter uma imagem ou ação memorável. Não repita a mesma composição, ação ou emoção.
+- Faça cada cena avançar a trama com uma consequência concreta; varie ambientes, obstáculos, escala e energia.
+- Dê especificidade aos cenários: época/horário, arquitetura, clima, objetos de cena, profundidade e elementos em primeiro plano.
+- Evite adjetivos vazios como “épico”, “incrível” ou “misterioso” sem traduzir isso em detalhes visuais filmáveis.
 
 ARQUITETURA DRAMÁTICA
 1. Abertura com um gancho visual ou acontecimento intrigante nos primeiros segundos.
@@ -137,9 +140,10 @@ DIREÇÃO PARA ANIMAÇÃO
   uma história fechada, entregue conclusão satisfatória. Não force um "continua" em toda história.
 - A narração deve caber no tempo real do clipe. Cada cena terá aproximadamente
   {seconds_per_scene:.1f} segundos de vídeo; escreva uma narração completa, com aproximadamente
-  {narration_min_words} a {narration_word_limit} palavras por cena. Evite frases telegráficas ou
-  narrações de apenas poucas palavras. Use uma ou duas frases naturais, com informação e emoção,
-  respeitando o tempo do clipe. Não escreva texto que será cortado no fim do áudio.
+  {narration_min_words} a {narration_word_limit} palavras por cena. A narração deve ter substância:
+  apresente um detalhe concreto, uma emoção ou intenção e uma mudança/gancho que mova a história.
+  Prefira duas frases naturais, com ritmo oral e imagens sensoriais; não use frases telegráficas,
+  resumos genéricos ou repita a ação que já está visível. Respeite o tempo do clipe sem cortar o áudio.
   Distribua a informação pela sequência inteira, sem tentar contar tudo em uma única cena.
 - Escreva ações filmáveis: quem faz o quê, onde, com que objeto, e qual consequência visível acontece.
   Evite frases abstratas como "a tensão aumenta" sem mostrar como isso aparece na tela.
