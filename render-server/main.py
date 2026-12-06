@@ -831,7 +831,12 @@ def generate_tts_batch(payload: TTSBatchRequest, authorization: Annotated[str | 
     require_token(authorization)
     if not payload.segments or len(payload.segments) > MAX_CLIPS:
         raise HTTPException(status_code=400, detail=f"Envie entre 1 e {MAX_CLIPS} falas.")
-    for segment in payload.segments:
+    for index, segment in enumerate(payload.segments, start=1):
+        if not segment.text.strip():
+            raise HTTPException(
+                status_code=400,
+                detail=f"A cena {index} está sem narração. Preencha o texto do narrador em todas as cenas.",
+            )
         if not 0.5 <= segment.duration_seconds <= 60:
             raise HTTPException(status_code=400, detail="A duração de cada cena deve ficar entre 0,5 e 60 segundos.")
         if len(segment.text) > MAX_TTS_CHARACTERS:
